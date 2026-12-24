@@ -18,6 +18,18 @@ export const Static: QuartzEmitterPlugin = () => ({
       await fs.promises.copyFile(src, dest)
       yield dest
     }
+
+    // Local addition: anything in quartz/site-root is served from the top of the site,
+    // so quartz/site-root/kei-os becomes /kei-os/
+    const rootPath = joinSegments(QUARTZ, "site-root")
+    if (fs.existsSync(rootPath)) {
+      for (const fp of await glob("**", rootPath, cfg.configuration.ignorePatterns)) {
+        const dest = joinSegments(argv.output, fp) as FilePath
+        await fs.promises.mkdir(dirname(dest), { recursive: true })
+        await fs.promises.copyFile(joinSegments(rootPath, fp) as FilePath, dest)
+        yield dest
+      }
+    }
   },
   async *partialEmit() {},
 })
