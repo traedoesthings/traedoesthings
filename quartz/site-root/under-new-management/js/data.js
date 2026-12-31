@@ -134,11 +134,12 @@ export const TUNE = {
   readyFor: 10, perfectFor: 4, burntToFire: 16, fireFrom: 3, spreadFrom: 4, fireSpread: 18, // no fires at all before shift 3, no spreading before shift 4
   eat: 13, plates: 5, startCash: 40, startRep: 2,
   shiftLen: 105, maxTickets: 6,
-  interval: [14, 13, 12.2, 11.4, 10.6, 9.9, 9.2],
-  two: [0, .2, .3, .36, .42, .47, .5], three: [0, 0, 0, .04, .07, .1, .14],
+  interval: [14, 13.7, 13, 12.1, 11.2, 10.3, 9.5],
+  two: [0, .12, .22, .31, .39, .45, .5], three: [0, 0, 0, .02, .05, .09, .13],
+  calm: [1.35, 1.28, 1.21, 1.15, 1.11, 1.08, 1.06], // how much longer guests wait, night by night
   patience: 44, perDish: 15,
-  rent: [60, 105, 160, 225, 310, 410, 530], endlessRent: 1.2,
-  tip: 0.4, walkout: 0.28,
+  rent: [60, 95, 135, 190, 265, 355, 460], endlessRent: 1.2,
+  tip: 0.4, walkout: 0.25,
 };
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 

@@ -188,7 +188,7 @@ export class Game {
       if (critic && dishes.includes(d)) d = this.menu.find(m => !dishes.includes(m));
       dishes.push(d); this.lastDish = d;
     }
-    const patience = (T.patience + T.perDish * (n - 1)) * this.mods.patience * this.K.patience * this.repPatience * (critic ? 1.35 : 1) * (this.shift === 1 ? 1.35 : this.shift === 2 ? 1.14 : this.shift === 3 ? 1.08 : 1);
+    const patience = (T.patience + T.perDish * (n - 1)) * this.mods.patience * this.K.patience * this.repPatience * (critic ? 1.35 : 1) * (T.calm[this.shift - 1] || 1);
     const t = { id: ++this.ticketNo, table: 1 + Math.floor(this.rnd() * 14), dishes: dishes.map(d => ({ d, done: false, q: 0 })), t: 0, patience, critic, sum: 0, note: critic ? 'The critic. Every cooked item must be perfect.' : this.rnd() < .5 ? this.pick(this.rnd() < .5 ? LOCAL_NOTES[this.cuisine] : NOTES) : '' };
     this.tickets.push(t); this.emit('ticket', { t, critic });
     if (bevAdded) this.emit('yell', { who: 'bev', text: this.pick(YELLS.bev) });
