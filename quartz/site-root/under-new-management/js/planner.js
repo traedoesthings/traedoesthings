@@ -12,6 +12,7 @@ export function plan(g, held = null) {
   const of = (t, f) => all.filter(s => s.type === t && (!f || f(s)));
   const fire = all.filter(s => s.fire); if (fire.length) return near(fire);
   if (!g.power && !h) return 'breaker';
+  const show = of('volcano', s => s.cool <= 0); if (show.length && (g.tickets.some(t => !t.wowed && 1 - t.t / t.patience < .42) || g.tickets.filter(t => !t.wowed && 1 - t.t / t.patience < .6).length > 2)) return show[0].id;
   const left = s => s.cookT - s.c, ready = s => g.cookState(s)?.s === 'ready';
   const open = []; for (const t of [...g.tickets].sort((a, b) => (a.patience - a.t) - (b.patience - b.t))) for (const d of t.dishes) if (!d.done) open.push({ dish: d.d, parts: DISHES[d.d].parts, t });
   const counterFree = () => near(of('counter', s => !s.item));

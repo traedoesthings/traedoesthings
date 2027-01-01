@@ -18,6 +18,13 @@ export function accessPos(id) {
   // lean in toward the counter a little
   return { x: p.x + Math.sign(q.x - p.x) * (s === 'l' || s === 'r' ? 0.16 : 0), z: p.z + Math.sign(q.z - p.z) * (s === 'b' || s === 'f' ? 0.16 : 0) };
 }
+// where crew stand while working a station: on the floor, touching it, a little to one side so the chef still fits
+export function crewPos(id) {
+  const q = slotPos(id), s = id[0];
+  if (Math.abs(q.x) > 2 && Math.abs(q.z) > 2.5) return { x: Math.sign(q.x) * 1.86, z: Math.sign(q.z) * 2.3 }; // corners
+  if (s === 'b' || s === 'f') return { x: q.x + (q.x > 1 ? -.3 : .3), z: Math.sign(q.z) * 2.22 };
+  return { x: Math.sign(q.x) * 1.7, z: q.z + (q.z > 1 ? -.3 : .3) };
+}
 export const ALL_SLOTS = ['b0','b1','b2','b3','b4','b5','l1','l2','l3','l4','l5','r1','r2','r3','r4','r5','f0','f1','f2','f3','f4','f5'];
 
 export class Game {
@@ -82,13 +89,13 @@ export class Game {
   }
   buildStations() { // always from the layout, so what you see is what works
     this.stations = {};
-    for (const l of this.layout) this.stations[l.slot] = { id: l.slot, type: l.type, food: l.food, item: null, c: 0, uses: 0, fire: 0, dead: false, work: 0, ...(l.type === 'spit' ? { charge: 2 } : {}) };
+    for (const l of this.layout) this.stations[l.slot] = { id: l.slot, type: l.type, food: l.food, item: null, c: 0, uses: 0, fire: 0, dead: false, work: 0, ...(l.type === 'spit' ? { charge: 2 } : l.type === 'volcano' ? { cool: 6 } : {}) };
     this.stations.breaker = { id: 'breaker', type: 'breaker', off: false };
   }
   placeCrew() {
     for (const c of this.crew) {
       const at = c.id === 'denny' ? this.find('sink')[0] : c.id === 'ricky' ? this.find('board')[0] : null;
-      if (at) { const p = accessPos(at.id); c.x = p.x + 0.12; c.z = p.z + 0.42; c.home = { x: c.x, z: c.z }; }
+      if (at) Object.assign(c, crewPos(at.id));
       if (c.id === 'bev') { c.x = 1.25; c.z = -4.15; }
     }
   }
@@ -208,6 +215,7 @@ export class Game {
   stepCookers(dt) {
     for (const st of this.list()) {
       if (st.type === 'spit' && st.charge < 4 && (st.c += dt) >= T.spit * this.mods.cook) { st.c = 0; st.charge++; }
+      if (st.type === 'volcano' && st.cool > 0 && (st.cool -= dt) <= 0) { st.cool = 0; this.emit('showready', { st: st.id }); }
       if (!COOKERS[st.type]) continue;
       if (st.fire) {
         st.fire += dt;
@@ -308,6 +316,7 @@ export class Game {
     else if (w.kind === 'scrape') { st.item = null; st.c = 0; this.soil(st); this.emit('scraped', { st: st.id }); }
     else if (w.kind === 'douse') { st.fire = 0; st.item = null; st.c = 0; st.uses = 6; this.stats.fires++; this.emit('doused', { st: st.id }); }
     else if (w.kind === 'carve') { st.charge--; const it = { k: 'pastor', s: 0, q: 2 }; if (c.hand?.k === 'plate') this.addTo(st, c.hand, it); else { c.hand = it; this.emit('grab', { k: 'pastor' }); } }
+    else if (w.kind === 'show') { let n = 0; for (const t of this.tickets) if (!t.wowed) { t.wowed = true; t.t = Math.max(0, t.t - t.patience * T.showGives); n++; } st.cool = T.showEvery; this.emit('show', { st: st.id, n }); }
     else if (w.kind === 'breaker') this.restorePower();
     else if (w.kind === 'fix') { st.dead = false; this.emit('fixed', { st: st.id }); }
   }
@@ -332,6 +341,7 @@ export class Game {
     if (!st || st.type === 'breaker' || st.fire) return 1;
     const plate = h?.k === 'plate', parts = plate ? h.parts.map(p => p.k) : [], fits = k => plate && !FOOD[k].glass && this.plateFits(parts, k), it = st.item;
     if (st.type === 'bin') { if (st.dead || !h) return h ? 0 : 2; if (plate) return !FOOD[st.food].steps.length && fits(st.food) ? 3 : 0; return h.k === st.food && h.s === 0 ? .5 : 0; }
+    if (st.type === 'volcano') return 1;
     if (st.type === 'spit') return !h ? 2 : fits('pastor') ? 3 : 0;
     if (COOKERS[st.type] || st.type === 'board') {
       if (it?.burnt) return 1; if (st.type === 'board' && it && this.nextStep(it) === 'board') return !h || plate ? 1 : 0;
@@ -365,6 +375,7 @@ export class Game {
       if (h.k === st.food && h.s === 0) { c.hand = null; return this.emit('drop'); }
       return this.bump('full', st.id);
     }
+    if (st.type === 'volcano') return st.cool > 0 ? this.bump('show', st.id) : this.startWork('show', st, T.show); // full hands are fine, it is a show
     if (st.type === 'spit') {
       if (h && !plate) return this.bump('full', st.id); if (plate && !fits(h, 'pastor')) return this.bump('nofit', st.id);
       return st.charge < 1 ? 'wait' : this.startWork('carve', st, T.carve);
@@ -523,7 +534,7 @@ export class Game {
     const c = CARDS[id], have = this.cards.filter(x => x === id).length;
     if (have >= (c.max || 1) || c.lock && !this.unlocked.includes(c.lock)) return false;
     if (c.cuisine && c.cuisine !== this.cuisine || c.st && !this.layout.some(l => l.type === c.st)) return false;
-    const need = (c.add?.length || 0) + (c.st ? 1 : 0) + (c.dish ? this.newBins(c.dish).length + (DISHES[c.dish].gear || []).length : 0);
+    const need = (c.add?.length || 0) + (c.st ? 1 : 0) + (c.dish ? this.newBins(c.dish).length + this.newGear(c.dish).length : 0);
     if (need > this.hasSpace()) return false;
     if (id === 'paper' && this.crewIds.includes('denny') || id === 'denny' && this.paper || id === 'plates' && this.paper) return false;
     if (c.crew && this.crewIds.length >= 4) return false;
@@ -542,6 +553,7 @@ export class Game {
     return out;
   }
   newBins(d) { return DISHES[d].parts.filter(k => !FOOD[k].from && !this.layout.some(l => l.food === k)); }
+  newGear(d) { return [...(DISHES[d].gear || []), ...(DISHES[d].needs || []).filter(t => !this.layout.some(l => l.type === t))]; }
   place(type, food) {
     const used = new Set(this.layout.map(l => l.slot)), slot = [...(PREF[type] || []), ...ALL_SLOTS].find(s => !used.has(s));
     if (slot) this.layout.push({ slot, type, food }); return slot;
@@ -549,7 +561,7 @@ export class Game {
   takeCard(id) {
     const c = CARDS[id]; this.cards.push(id); const placed = [];
     for (const a of [...(c.add || []), ...(c.st ? [c.st] : [])]) placed.push(this.place(a));
-    if (c.dish) { this.menu.push(c.dish); for (const k of this.newBins(c.dish)) placed.push(this.place('bin', k)); for (const g of DISHES[c.dish].gear || []) placed.push(this.place(g)); }
+    if (c.dish) { this.menu.push(c.dish); for (const k of this.newBins(c.dish)) placed.push(this.place('bin', k)); for (const g of this.newGear(c.dish)) placed.push(this.place(g)); }
     if (c.crew) this.crewIds.push(c.crew);
     if (c.plates) this.plateTotal += c.plates;
     if (c.cash) this.cash += c.cash;

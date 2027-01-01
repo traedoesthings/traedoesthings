@@ -54,6 +54,18 @@ export const FOOD = {
   cornbread:{ name: 'Cornbread', steps: ['oven'], cook: 7.5, yield: 2, ready: 2 },
   elk:     { name: 'Elk patty', steps: ['grill'], cook: 8.5, cold: true, ready: .8 },
   cider:   { name: 'Hot cider', steps: [], glass: true },
+  // hibachi
+  hsteak:  { name: 'Steak',    steps: ['grill'], cook: 8, cold: true, ready: .9 },
+  hshrimp: { name: 'Shrimp',   steps: ['grill'], cook: 5, cold: true, ready: .9 },
+  frice:   { name: 'Fried rice', steps: ['grill'], cook: 7, raw: 'Day-old rice', yield: 2, ready: 2 },
+  veg:     { name: 'Veggies',  steps: ['board', 'grill'], cook: 5.5, cold: true, raw: 'Veggies', yield: 2, ready: 2 },
+  rice:    { name: 'Rice',     steps: ['pot'], cook: 10, raw: 'Dry rice', yield: 4, ready: 4, perfect: 4 },
+  salmon:  { name: 'Salmon',   steps: ['board'], cold: true },
+  tuna:    { name: 'Tuna',     steps: ['board'], cold: true },
+  nori:    { name: 'Nori',     steps: [] },
+  ebi:     { name: 'Tempura',  steps: ['fryer'], cook: 5, cold: true, raw: 'Tempura' },
+  gyoza:   { name: 'Gyoza',    steps: ['grill'], cook: 7, cold: true, yield: 2, ready: 2 },
+  yaki:    { name: 'Yakitori', steps: ['grill'], cook: 7, cold: true, ready: .8, perfect: .65 },
 };
 
 export const DISHES = {
@@ -96,10 +108,21 @@ export const DISHES = {
   elkb:    { name: 'Elk burger',       parts: ['bun', 'elk', 'shroom'], price: 27 },
   steakegg:{ name: 'Venison and eggs', short: 'Venison + egg', parts: ['venison', 'egg'], price: 29 },
   ciderd:  { name: 'Hot cider', short: 'Cider', parts: ['cider'], price: 8 },
+
+  // needs = stations that come along only if the kitchen does not have one yet
+  hibsteak:{ name: 'Hibachi steak', short: 'Steak', parts: ['hsteak', 'frice'], price: 21 },
+  hibshrimp:{ name: 'Hibachi shrimp', short: 'Shrimp', parts: ['hshrimp', 'veg'], price: 18 },
+  friedr:  { name: 'Fried rice',       parts: ['frice'], price: 8 },
+  combo:   { name: 'Hibachi combo', short: 'Combo', parts: ['hsteak', 'hshrimp', 'frice'], price: 31 },
+  nigiri:  { name: 'Salmon nigiri', short: 'Nigiri', parts: ['rice', 'salmon'], price: 17, needs: ['pot'] },
+  roll:    { name: 'Tuna roll',        parts: ['rice', 'tuna', 'nori'], price: 20, needs: ['pot'] },
+  temp:    { name: 'Shrimp tempura', short: 'Tempura', parts: ['ebi'], price: 13, needs: ['fryer'] },
+  gyozad:  { name: 'Gyoza',            parts: ['gyoza'], price: 11 },
+  yakid:   { name: 'Yakitori',         parts: ['yaki'], price: 14 },
 };
 
 export const STATION_NAMES = {
-  grill: 'Flat top', fryer: 'Fryer', board: 'Board', sink: 'Sink', plates: 'Plates', pass: 'Pass', stove: 'Burner', pot: 'Pot', oven: 'Oven', spit: 'Trompo',
+  grill: 'Flat top', fryer: 'Fryer', board: 'Board', sink: 'Sink', plates: 'Plates', pass: 'Pass', stove: 'Burner', pot: 'Pot', oven: 'Oven', spit: 'Trompo', volcano: 'Volcano',
   trash: 'Trash', counter: 'Counter', blender: 'Mixer', breaker: 'Breaker', free: '',
 };
 const BASICS = [['b0', 'counter'], ['b1', 'plates'], ['b2', 'pass'], ['b3', 'counter'], ['l1', 'sink'], ['l2', 'trash'], ['l3', 'board']];
@@ -113,24 +136,27 @@ export const CUISINES = {
   taqueria: { name: 'The taqueria', line: 'Tacos, chips, more tacos. Cheap plates, and a lot of them.', trait: 'Big tickets, small prices. One steak fills two tacos.', lock: 'taqueria',
     menu: ['asadat', 'quesad', 'chipsal'], layout: [...BASICS, ['b4', 'grill'], ['b5', 'grill'], ['r1', 'fryer'], ...bins('cilantro', 'tortilla', 'asada', 'quesa', 'chips', 'salsa')],
     names: { grill: 'Plancha' }, electric: ['fryer'], outage: 'Fryer is down.', rent: 1, crowd: .95, patience: 1.08, two: .18, three: .12 },
-  italian: { name: 'The trattoria', line: 'Pasta, red sauce, a pizza oven with opinions.', trait: 'Long cook times. Get everything going early.', lock: 'italian',
+  italian: { name: 'The Italian place', line: 'Pasta, red sauce, a pizza oven with opinions.', trait: 'Long cook times. Get everything going early.', lock: 'italian',
     menu: ['spag', 'marg', 'garlic'], layout: [...BASICS, ['b4', 'stove'], ['b5', 'pot'], ['r1', 'oven'], ['r2', 'oven'], ...bins('basil', 'pasta', 'sauce', 'pizza', 'bread')],
     names: { pot: 'Pasta pot', oven: 'Pizza oven' }, electric: ['oven'], outage: 'The ovens are down.', rent: 1, crowd: .95, patience: 1.1, two: 0, three: 0 },
   lodge: { name: 'The game lodge', line: 'Venison, trout, a pot of chili. People drove two hours for this.', trait: 'Few tickets, big money, bigger rent. Overcooked meat costs you.', lock: 'lodge',
     menu: ['steak', 'troutd', 'chilid'], layout: [...BASICS, ['b4', 'grill'], ['b5', 'grill'], ['r1', 'oven'], ['r2', 'pot'], ...bins('lemon', 'trout', 'venison', 'shroom', 'spud', 'chili')],
     names: { grill: 'Cast iron', oven: 'Hearth', pot: 'Stew pot' }, electric: [], outage: 'Nothing here needs power except the lights.', rent: 1.7, crowd: .78, patience: 1.3, two: -.08, three: -.04 },
+  hibachi: { name: 'The hibachi grill', line: 'Steak, shrimp, fried rice, and a chef who is supposed to be fun.', trait: 'Steep rent. Light the onion volcano to win back restless tables.', lock: 'hibachi',
+    menu: ['hibsteak', 'hibshrimp', 'friedr'], layout: [...BASICS, ['b4', 'grill'], ['b5', 'grill'], ['r1', 'grill'], ['r2', 'volcano'], ...bins('veg', 'hshrimp', 'hsteak', 'frice')],
+    names: { grill: 'Teppan', pot: 'Rice cooker' }, electric: ['pot', 'fryer'], outage: 'Anything with a plug is down.', rent: 1.35, crowd: .92, patience: 1, two: 0, three: 0 },
 };
 
 // slot ids: b0-b5 back wall, f0-f5 front, l1-l5 left, r1-r5 right
 export const PREF = { // where new equipment lands, first free slot wins
   bin: ['f5', 'r5', 'l5', 'r4', 'l4', 'r3', 'r2'],
-  ...Object.fromEntries(['grill', 'fryer', 'stove', 'pot', 'oven'].map(t => [t, ['r2', 'r3', 'r4', 'l4', 'r5', 'l5', 'f5']])), spit: ['l4', 'l5', 'r4', 'r3', 'r2', 'r5', 'f5'],
+  ...Object.fromEntries(['grill', 'fryer', 'stove', 'pot', 'oven'].map(t => [t, ['r2', 'r3', 'r4', 'l4', 'r5', 'l5', 'f5']])), spit: ['l4', 'l5', 'r4', 'r3', 'r2', 'r5', 'f5'], volcano: ['r2', 'r3', 'l4', 'r4', 'l5', 'r5', 'f5'],
   blender: ['l4', 'l5', 'r4', 'r3', 'r2', 'r5', 'f5'], board: ['l4', 'l5', 'r4', 'r3', 'r2', 'r5', 'f5'],
   counter: ['l4', 'r3', 'l5', 'r4', 'r2', 'r5', 'f5'],
 };
 
 export const TUNE = {
-  chefSpeed: 5.4, chop: 1.3, wash: 1.0, clean: 0.8, douse: 1.6, scrape: 0.55, breaker: 1.1, refreeze: 0.8, carve: 0.55, spit: 4.5,
+  chefSpeed: 5.4, chop: 1.3, wash: 1.0, clean: 0.8, douse: 1.6, scrape: 0.55, breaker: 1.1, refreeze: 0.8, carve: 0.55, spit: 4.5, show: 1.3, showEvery: 28, showGives: 0.25,
   readyFor: 10, perfectFor: 4, burntToFire: 16, fireFrom: 3, spreadFrom: 4, fireSpread: 18, // no fires at all before shift 3, no spreading before shift 4
   eat: 13, plates: 5, startCash: 40, startRep: 2,
   shiftLen: 105, maxTickets: 6,
@@ -199,6 +225,12 @@ export const CARDS = {
   d_elk:    { kind: 'dish', cuisine: 'lodge', dish: 'elkb', text: 'Bun, elk, mushrooms. Tastes like October.', cost: 40 },
   d_stegg:  { kind: 'dish', cuisine: 'lodge', dish: 'steakegg', text: 'Breakfast for people who were up at four.', cost: 40 },
   d_cider:  { kind: 'dish', cuisine: 'lodge', dish: 'ciderd', text: 'No plate. Hand it over and look sincere.', cost: 25 },
+  d_combo:  { kind: 'dish', cuisine: 'hibachi', dish: 'combo', text: 'Steak, shrimp and fried rice. The whole show.', cost: 45 },
+  d_nigiri: { kind: 'dish', cuisine: 'hibachi', dish: 'nigiri', text: 'Rice and sliced salmon. Includes a rice cooker if you need one.', cost: 35 },
+  d_roll:   { kind: 'dish', cuisine: 'hibachi', dish: 'roll', text: 'Rice, sliced tuna, nori. Includes a rice cooker if you need one.', cost: 40 },
+  d_temp:   { kind: 'dish', cuisine: 'hibachi', dish: 'temp', text: 'In and out of the fryer. Includes the fryer.', cost: 35 },
+  d_gyoza:  { kind: 'dish', cuisine: 'hibachi', dish: 'gyozad', text: 'One pan, two plates. Crispy side up.', cost: 30 },
+  d_yaki:   { kind: 'dish', cuisine: 'hibachi', dish: 'yakid', text: 'Skewers on the teppan. Look away and they are charcoal.', cost: 35 },
 
   paper:    { kind: 'deal', name: 'Sell the dish pit', text: 'All tips doubled.', quirk: 'No sink. 10 paper plates a shift, then $5 each.', mods: { tips: 2 }, paper: true, cost: 30 },
   sal:      { kind: 'deal', name: 'Loan from Uncle Sal', text: '$150 right now.', quirk: 'Rent goes up $25 every night. Forever.', cash: 150, mods: { rentAdd: 25 }, cost: 0 },
@@ -219,6 +251,7 @@ export const UNLOCKS = {
   taqueria: { need: 'Survive shift 2', test: m => m.bestShift >= 3 },
   italian:  { need: 'Survive shift 3', test: m => m.bestShift >= 4 },
   lodge:    { need: 'Survive shift 4', test: m => m.bestShift >= 5 },
+  hibachi:  { need: 'Survive shift 5', test: m => m.bestShift >= 6 },
   marisol:  { need: 'Serve 40 plates in total', test: m => m.served >= 40 },
   terrence: { need: 'Get shut down twice', test: m => m.runs >= 2 },
   colette:  { need: 'Serve 40 perfect plates', test: m => m.perfect >= 40 },
@@ -238,6 +271,7 @@ export const LOCAL_NOTES = {
   taqueria: ['Asked if we have hard shells.', 'Wants it "not spicy, but spicy."', 'Says the salsa is fine. His eyes are watering.', 'Fourth taco. Still says he is not that hungry.', 'Pronounced every word wrong with total confidence.'],
   italian: ['Broke the spaghetti in half. Out loud.', 'Asked for ranch.', 'Studied abroad once. Has notes.', 'Says his nonna made it better. Everyone\'s did.', 'Wants pineapple. Table is not to be trusted.'],
   lodge: ['Is telling a story about a buck. It keeps growing.', 'Wants the venison well done. Pray for it.', 'Wore full camo. We can still see him.', 'Asked if the trout had a name.', 'Says he had one bigger than that. In his truck.', 'Vegetarian. Lost, apparently.'],
+  hibachi: ['It is his birthday. It was his birthday last week too.', 'Ducked when the shrimp came. Now wants another shrimp.', 'Has been asked twice not to touch the grill.', 'Wants the volcano again. It has been nine seconds.', 'Brought eleven people. Said table for two.'],
 };
 export const BUMPS = {
   full: ['Hands are full.', 'Two hands. Both busy.', 'Put something down first.'],
@@ -249,6 +283,7 @@ export const BUMPS = {
   nofit: ['That does not go with that.', 'No dish has both of those.'],
   noplates: ['Out of plates.', 'No clean plates. Try the sink.'],
   dead: ['That bin is dead. Empty your hands and fix it.'],
+  show: ['The onion needs a minute.', 'Not yet. Even onions get tired.'],
   wrong: ['Wrong station.', 'That does not go there.'],
 };
 export const REVIEWS = {
@@ -266,6 +301,7 @@ export const YELLS = {
   ricky: ['Quality control!', 'That one was bad. I checked.', 'Chop chop!'],
   bev: ['He wants fries too!', 'Talked them into another!', 'They said no. I heard yes.'],
   chefServe: ['Hands!', 'Order up!', 'Take it!', 'Go, go!'],
+  show: ['Volcano!', 'Watch this!', 'Please clap.'],
   chefFire: ['FIRE!', 'That is on fire!'],
   chefBurn: ['Who was watching that?', 'It is burning!'],
   walkout: ['They left.', 'Table walked!'],

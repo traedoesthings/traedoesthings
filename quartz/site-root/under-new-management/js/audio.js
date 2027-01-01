@@ -7,6 +7,7 @@ const BANDS = {
   diner:    { roots: [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7], walk: [0, 3, 5, 6, 7, 6, 5, 3], stab: [12, 15, 19, 22], run: [24, 27, 29, 30, 31, 30, 29, 27], swing: .22, wave: 'square', hits: [3, 7], key: 82.41 },
   taqueria: { roots: [0, 0, 7, 7, 7, 7, 0, 0, 5, 0, 7, 0], walk: [0, 7, 4, 7, 0, 7, 9, 7], stab: [12, 16, 19], run: [24, 28, 31, 33, 31, 28, 26, 28], swing: 0, wave: 'sawtooth', hits: [1, 3, 5, 7], key: 98 },
   italian:  { roots: [0, 0, 5, 5, 0, 0, 7, 7, 5, 0, 7, 0], walk: [0, 7, 3, 7, 0, 7, 8, 7], stab: [12, 15, 19], run: [24, 26, 27, 31, 32, 31, 27, 26], swing: .06, wave: 'triangle', hits: [2, 3, 6, 7], key: 87.31 },
+  hibachi:  { roots: [0, 0, 0, 0, 5, 5, 0, 0, 7, 7, 0, 0], walk: [0, 7, 10, 7, 0, 5, 7, 12], stab: [12, 17, 19], run: [24, 27, 29, 31, 34, 31, 29, 27], swing: .04, wave: 'triangle', hits: [0, 3, 6], key: 92.5 },
   lodge:    { roots: [0, 0, 5, 0, 0, 0, 7, 7, 0, 5, 7, 0], walk: [0, 0, 7, 7, 0, 4, 7, 9], stab: [12, 16, 19, 24], run: [24, 28, 31, 24, 28, 31, 33, 31], swing: .1, wave: 'triangle', hits: [1, 3, 5, 7], key: 98 },
 };
 export class Sound {
@@ -51,6 +52,7 @@ export class Sound {
       case 'bump': T(130, .1, { type: 'square', v: .08, to: 90 }); break;
       case 'walkout': T(392, .22, { type: 'triangle', v: .2, to: 330 }); T(294, .4, { type: 'triangle', v: .2, at: .2, to: 220 }); break;
       case 'fire': for (let i = 0; i < 4; i++) T(740, .16, { type: 'sawtooth', v: .1, at: i * .22, to: 980 }); break;
+      case 'show': H(.9, { f: 480, type: 'lowpass', v: .9 }); T(180, .7, { type: 'sawtooth', v: .07, to: 620 }); for (let i = 0; i < 26; i++) H(.03, { f: 1500 + (i * 397) % 1600, v: .13, q: 1.4, at: .35 + i * .035 + Math.random() * .03 }); break;
       case 'douse': H(.9, { f: 3000, type: 'highpass', v: .35 }); break;
       case 'wash': H(.22, { f: 1100, v: .16, q: .8 }); T(700, .06, { v: .06, to: 1200, at: .1 }); break;
       case 'poweroff': T(420, 1.1, { type: 'sawtooth', v: .13, to: 32 }); break;

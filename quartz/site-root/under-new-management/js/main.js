@@ -44,7 +44,7 @@ function title() {
   const sv = store.get(SAVE);
   screen(`<div class="card"><div class="roster">${Object.entries(CHEFS).map(([id, c]) => `<button data-do="chef" data-arg="${id}" class="${has(c.lock) ? '' : 'locked'}" aria-pressed="${id === meta.chef}" aria-label="${c.name}${has(c.lock) ? '' : ', locked'}"><img src="${art.person(id)}" alt=""></button>`).join('')}</div><div id="who"></div>
   <div class="row"><button class="go" id="go" data-do="run">${sv ? 'New run' : 'Take the keys'}</button>${sv ? `<button class="go" style="background:var(--teal)" data-do="resume">Back to shift ${sv.shift}</button>` : ''}</div>
-  <p class="fine">${meta.runs ? `Manager no. ${meta.runs + 1}. Best run: shift ${Math.max(1, meta.bestShift)}, ${money(meta.bestEarned)} earned.` : 'Seven shifts. Make rent every night. Nobody has so far.'}</p>${testing ? `<div class="opts"><label for="o-all">Unlock everything (testing)<input type="checkbox" id="o-all" ${meta.all ? 'checked' : ''}></label></div>` : ''}</div>`);
+  ${nextKitchen()}<p class="fine">${meta.runs ? `Manager no. ${meta.runs + 1}. Best run: shift ${Math.max(1, meta.bestShift)}, ${money(meta.bestEarned)} earned.` : 'Seven shifts. Make rent every night. Nobody has so far.'}</p>${testing ? `<div class="opts"><label for="o-all">Unlock everything (testing)<input type="checkbox" id="o-all" ${meta.all ? 'checked' : ''}></label></div>` : ''}</div>`);
   $('o-all')?.addEventListener('change', e => { meta.all = e.target.checked; keep(); title(); }); if (!has(CHEFS[meta.chef].lock)) meta.chef = 'dot'; who(meta.chef);
   layout();
 }
@@ -52,10 +52,11 @@ function who(id) {
   const c = CHEFS[id], ok = has(c.lock); document.querySelectorAll('.roster button').forEach(b => b.setAttribute('aria-pressed', b.dataset.arg === id)); $('go').disabled = !ok;
   $('who').innerHTML = ok ? `<h3>${c.name}</h3><p>${c.line}</p><p><em>${c.perk}</em> <i>${c.catch}</i></p>` : `<h3>Not hired yet</h3><p>${UNLOCKS[c.lock].need} to meet this one.</p>`;
 }
+function nextKitchen() { const k = Object.values(CUISINES).find(c => !has(c.lock)); return k ? `<p class="fine">Next kitchen: <b>${k.name}</b>. ${UNLOCKS[k.lock].need}.</p>` : ''; }
 function draw() { // pick from two kitchens
   const all = openCuisines(); if (all.length < 2) return newRun(all[0]);
-  mode = 'draw'; const two = []; while (two.length < 2) { const c = any(all.filter(c => !two.includes(c) && (two.length || all.length < 3 || c !== meta.last))); two.push(c); }
-  screen(`<div class="card draft"><h2>Two leases on the table</h2><p>Same building either way.</p><div class="picks two">${two.map(id => { const c = CUISINES[id], b = meta.by[id]; return `<button class="pick lease" data-do="lease" data-arg="${id}"><img src="${art.dish(c.menu[0])}" alt=""><b>${c.name}</b><p>${c.line}<em>${c.trait}</em></p><u>${b ? b.wins ? `Won ${b.wins}` : `Best: shift ${Math.min(b.shift, 99)}` : 'New'}</u></button>`; }).join('')}</div><div class="row"><button data-do="title">Back</button></div></div>`, true);
+  mode = 'draw'; const two = testing && meta.all ? [...all] : []; while (two.length < 2) { const c = any(all.filter(c => !two.includes(c) && (two.length || all.length < 3 || c !== meta.last))); two.push(c); }
+  screen(`<div class="card draft"><h2>${two.length > 2 ? 'Every lease on the table' : 'Two leases on the table'}</h2><p>Same building either way.</p><div class="picks two">${two.map(id => { const c = CUISINES[id], b = meta.by[id]; return `<button class="pick lease" data-do="lease" data-arg="${id}"><img src="${art.dish(c.menu[0])}" alt=""><b>${c.name}</b><p>${c.line}<em>${c.trait}</em></p><u>${b ? b.wins ? `Won ${b.wins}` : `Best: shift ${Math.min(b.shift, 99)}` : 'New'}</u></button>`; }).join('')}</div>${two.length > 2 ? '' : nextKitchen()}<div class="row"><button data-do="title">Back</button></div></div>`, true);
 }
 // ---------- before the doors open ----------
 function brief() {
@@ -63,6 +64,7 @@ function brief() {
   const d = g.today, w = [], first = g.shift === 1 && meta.runs === 0;
   if (first) w.push([art.station('grill'), 'Tap a station', 'Your chef walks there and does the obvious thing. Tap ahead to queue moves.'], [art.food('beef'), 'Grab it at the star', 'Gold star means perfect. After that it is on its way to burning.'], [art.plate(['bun', 'beef', 'lettuce']), 'Plate it, then hit the pass', 'Match the ticket. Red arrows will walk you through the first few.']);
   else if (g.shift === 1 && fresh) for (const x of g.menu) w.push([art.dish(x), `${DISHES[x].name}, $${DISHES[x].price}`, steps(x) + '.']);
+  if (g.shift === 1 && fresh && g.find('volcano').length) w.push([art.station('volcano'), 'Onion volcano', 'Light it when tables get restless and they will wait longer. Works once per table.']);
   if (d.critic) w.push([art.dish(g.menu[0]), 'Food critic tonight', 'Gold ticket. Every cooked item on it has to be perfect.']);
   if (d.inspector) w.push([art.person('inspector'), 'Health inspector tonight', 'Shows up halfway through. Wipe down stations and clear the counters. $12 a violation.']);
   if (d.disasters.length) w.push([art.fire(), d.disasters.length > 1 ? 'Things will break' : 'Something will break', g.mods.disasters ? 'You did cancel the insurance.' : 'It is that kind of building.']);
@@ -140,6 +142,8 @@ function hear() {
       case 'inspector': if (e.soon) { toast('Inspector parking outside'); tell('Ten seconds. Clear the counters, wipe the stations.', true, 6); S('bad'); } else if (e.here) { view.say('inspector', 'Do not mind me.'); } else if (e.done) { toast(e.bad ? `Inspection: ${e.bad} violation${e.bad > 1 ? 's' : ''}` : 'Passed inspection', !e.bad, 2400); S(e.bad ? 'bad' : 'win'); } break;
       case 'check': view.pop(st, e.ok ? 'Fine.' : e.why, e.ok ? '#237f79' : '#d64238', e.ok ? 0 : 1); S(e.ok ? 'ok' : 'stamp'); break;
       case 'yell': if (!demo) view.say(e.who, e.text, e.delay || 0); break;
+      case 'show': S('show'); view.pop(st, e.n ? 'Ooooh!' : 'Nobody saw that', '#a86400', 1); chefSay(YELLS.show); break;
+      case 'showready': S('ding'); break;
       case 'nap': if (!demo) tell('Denny fell asleep. Tap him.', false, 3); break;
       case 'work': chopT = 0; break;
       case 'rep': if (!demo && !e.up) S('bump'); break;
@@ -177,7 +181,7 @@ function win() {
 const statRow = s => `<div class="stats"><div><b>${money(s.earned)}</b>earned</div><div><b>${s.served}</b>plates</div><div><b>${s.perfect}</b>perfect</div><div><b>${s.walkouts}</b>walkouts</div><div><b>${s.burnt}</b>burnt</div><div><b>${s.fires}</b>fires out</div></div>`;
 function over() {
   mode = 'over'; store.set(SAVE, null); snd.play('stamp'); const locked = Object.keys(UNLOCKS).filter(u => !meta.unlocked.includes(u)), next = any(locked.length ? locked : [null]), hint = next && prize(next);
-  screen(`<div class="card notice"><h2>Closed</h2><p>${g.result?.ok ?? true ? 'You handed back the keys yourself. Nobody does that.' : `${CHEFS[g.chefId].name} kept ${g.K.name.toLowerCase()} open until ${g.shift > 7 ? 'overtime, shift ' + g.shift : `${DAYS[g.shift - 1]}, shift ${g.shift}`}, and came up ${money(g.result.short)} short.`} ${any(EPITAPHS)}</p>${statRow(g.stats)}${hint ? `<p class="new">${hint[0].replace('New', 'Next').replace(' in the deck', '')}: <b>${hint[1]}</b>. ${UNLOCKS[next].need}.</p>` : ''}<div class="row"><button class="go" data-do="again">Refire</button><button data-do="title">Change chef</button></div></div>`, true);
+  screen(`<div class="card notice"><h2>Closed</h2><p>${g.result?.ok ?? true ? 'You handed back the keys yourself. Nobody does that.' : `${CHEFS[g.chefId].name} kept ${g.K.name.replace('The', 'the')} open until ${g.shift > 7 ? 'overtime, shift ' + g.shift : `${DAYS[g.shift - 1]}, shift ${g.shift}`}, and came up ${money(g.result.short)} short.`} ${any(EPITAPHS)}</p>${statRow(g.stats)}${hint ? `<p class="new">${hint[0].replace('New', 'Next').replace(' in the deck', '')}: <b>${hint[1]}</b>. ${UNLOCKS[next].need}.</p>` : ''}<div class="row"><button class="go" data-do="again">Refire</button><button data-do="title">Change chef</button></div></div>`, true);
 }
 function pause(on) {
   if (mode !== 'play' && on) return; paused = on; snd.hush(on); if (!on) { screen(''); last = 0; return; }

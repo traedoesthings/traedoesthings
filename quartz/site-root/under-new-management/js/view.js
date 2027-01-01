@@ -2,7 +2,7 @@
 import { Ink, T, material } from './ink.js';
 import { station, room, person, itemMesh, itemSig, itemY, flames, plateGeo, stackGeo, C, THEMES, setTheme, RAWTINT } from './models.js';
 import { slotPos, ALL_SLOTS, COOKERS } from './sim.js';
-import { FOOD, stationName } from './data.js';
+import { FOOD, TUNE, stationName } from './data.js';
 
 const INK = '#211f33', HAND = '"Patrick Hand", "Comic Sans MS", cursive', SIGN = '"Londrina Solid", Impact, sans-serif';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -102,6 +102,7 @@ export class View {
         }
       }
       const ud = v.g.userData; if (ud.meat) { const k = .45 + s.charge * .14; ud.meat.scale.x += (k - ud.meat.scale.x) * Math.min(1, dt * 8); ud.meat.scale.z = ud.meat.scale.x; if (!calm.matches) ud.meat.rotation.y = t * .8; }
+      if (ud.show) { const on = g.chef.work?.kind === 'show' && g.chef.work.st === id; v.show = on ? 1.1 : Math.max(0, (v.show || 0) - dt); ud.show.visible = v.show > 0; if (v.show > 0) { ud.show.children.forEach((f, i) => { f.scale.y = Math.min(1, v.show * 2) * (1.15 + Math.sin(t * 14 + i * 2) * .3); f.scale.x = f.scale.z = 1 + Math.sin(t * 10 + i) * .18; }); if (Math.random() < dt * 9) this.puff(v.g.position.x, 1.7, v.g.position.z, Math.random() < .4 ? 'star' : 'steam'); } }
       if (ud.grime) { ud.grime.visible = s.uses >= 4; ud.grime.scale.setScalar(s.uses >= 7 ? 1.12 : 1); } if (ud.flies) { ud.flies.visible = s.dead; ud.flies.rotation.y = t * 1.7; }
       if (ud.stack) { const n = Math.min(s.type === 'sink' ? g.dirtyCount : Math.ceil(g.clean * .7), 6); while (ud.stack.length < n) { const m = new T.Mesh(ud.stack.length ? stackGeo() : plateGeo(), material()); m.scale.setScalar(s.type === 'sink' ? .95 : 1.15); const i = ud.stack.length; m.position.set(s.type === 'sink' ? .12 + (i % 2) * .05 : (i % 2) * .03, (s.type === 'sink' ? .86 : .82) + i * .085, s.type === 'sink' ? .12 : .02); if (s.type === 'sink') m.material.uniforms.uTint.value.set(.62, .48, .26, .38); v.g.add(m); ud.stack.push(m); } while (ud.stack.length > n) v.g.remove(ud.stack.pop()); }
       if (s.fire && !v.fire) { v.fire = flames(); v.g.add(v.fire); } if (!s.fire && v.fire) { v.g.remove(v.fire); v.fire = null; this.puff(v.g.position.x, 1.1, v.g.position.z, 'steam', 8); }
@@ -115,6 +116,7 @@ export class View {
     u.legs[0].rotation.x = s * .95; u.legs[1].rotation.x = -s * .95; u.body.position.y = Math.abs(Math.cos(u.walk)) * .05 * u.go + (calm.matches ? 0 : Math.sin(t * 2.2 + o.x) * .006); u.body.rotation.x = u.go * .13;
     let a0 = -s * .8, a1 = s * .8, z = .22; if (hold) { a0 = a1 = -1.25; z = .02; }
     if (o.work === 'chop') { a1 = -1.1 + Math.sin(t * 24) * .5; a0 = -.9; } else if (o.work) { a0 = -1.05 + Math.sin(t * 17) * .3; a1 = -1.05 - Math.sin(t * 17) * .3; }
+    if (o.work === 'show') { a0 = -2.5 + Math.sin(t * 13) * .35; a1 = -2.5 - Math.sin(t * 13) * .35; z = .5; }
     if (o.arms) { a0 = -.9; a1 = -1.0; z = -.05; }
     u.arms[0].rotation.x += (a0 - u.arms[0].rotation.x) * Math.min(1, dt * 20); u.arms[1].rotation.x += (a1 - u.arms[1].rotation.x) * Math.min(1, dt * 20); u.arms[0].rotation.z = -z; u.arms[1].rotation.z = z;
     u.head.rotation.x = o.nap ? .55 + Math.sin(t * 1.6) * .06 : 0; u.head.rotation.z = calm.matches ? 0 : Math.sin(u.walk * .5) * .08 * u.go;
@@ -150,7 +152,7 @@ export class View {
     if (!g.power) { const q = this.slotAt('breaker'); this.arrow(q.x, q.y - S * .62 + Math.sin(t * 9) * 4, S * .22, '#d64238'); }
     // queue
     g.chef.queue.forEach((id, i) => { const q = this.slotAt(id, .85), x = q.x + S * .34, y = q.y + S * .16; c.beginPath(); c.arc(x, y, 9.5, 0, 7); c.fillStyle = '#d64238'; c.fill(); c.lineWidth = 1.8; c.strokeStyle = INK; c.stroke(); this.text(i + 1, x, y + .5, 14, '#fff', { halo: null, font: SIGN }); });
-    const w = g.chef.work; if (g.chef.mode === 'work' && w.st !== 'breaker') { const q = this.slotAt(w.st, 1.3); this.ring(q.x, q.y, S * .19, w.t / w.dur, '#4f86c6', '#fffaf0'); }
+    const w = g.chef.work; if (g.chef.mode === 'work' && w.st !== 'breaker' && w.kind !== 'show') { const q = this.slotAt(w.st, 1.3); this.ring(q.x, q.y, S * .19, w.t / w.dur, '#4f86c6', '#fffaf0'); }
     if (g.chef.mode === 'wait') { const q = this.at(g.chef.x, 1.75, g.chef.z); this.text('waiting' + '.'.repeat(1 + Math.floor(t * 3) % 3), q.x, q.y, 14); }
     const d = g.crew.find(m => m.id === 'denny' && m.nap > 0); if (d) { const q = this.at(d.x, 1.5, d.z); for (let i = 0; i < 3; i++) { const k = (t * .6 + i / 3) % 1; c.globalAlpha = 1 - k; this.text('z', q.x + 6 + k * 14, q.y - k * 24, 13 + k * 9, INK, { font: SIGN }); } c.globalAlpha = 1; }
     if (this.coach && this.st[this.coach]) { const q = this.slotAt(this.coach, 1.35); this.arrow(q.x, q.y - 4 + Math.sin(t * 6) * 6, S * .3, '#d64238'); }
@@ -169,6 +171,7 @@ export class View {
   gauge(g, s, id, S, t) {
     if (!s) return; const cs = g.cookState(s), r = Math.max(10, S * .19);
     if (s.type === 'spit') { const q = this.slotAt(id, 1.75); this.badge(s.charge, q.x + S * .3, q.y + S * .2, s.charge ? '#fffaf0' : '#f7b9ae'); return; }
+    if (s.type === 'volcano') { const q = this.slotAt(id, 1.75); if (s.cool > 0) this.ring(q.x, q.y, r * .9, 1 - s.cool / TUNE.showEvery, '#e8772e', '#fffaf0'); else if (g.chef.work?.kind !== 'show') { const k = calm.matches ? 1 : 1 + Math.sin(t * 5) * .08; this.ring(q.x, q.y, r * 1.1 * k, 1, '#e8772e', '#fffaf0'); this.star(q.x, q.y, r * .66 * k, '#ffd23f'); } return; }
     if (s.fire || !cs) return; const q = this.slotAt(id, s.type === 'pot' ? 1.75 : 1.42);
     if (cs.s === 'cooking') this.ring(q.x, q.y, r, cs.p, '#2f9c95', '#fffaf0');
     else if (cs.s === 'burnt') { this.ring(q.x, q.y, r, cs.p, '#d64238', '#3b3742'); this.text('!', q.x, q.y + 1, r * 1.5, '#fffaf0', { halo: null, font: SIGN, weight: 900 }); }

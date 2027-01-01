@@ -18,10 +18,10 @@ const PROPS = {
 };
 const cache = {};
 export function makeArt(ink, theme) { // theme() names the kitchen being drawn, so its stations match
-  const memo = (k, f) => cache[k] ||= f(), stat = t => { const tall = ['oven', 'spit', 'blender', 'pot'].includes(t); return ink.thumb(station(t), { size: 110, zoom: tall ? .58 : .74, y: tall ? .78 : .55, pitch: .6, yaw: .55 }); };
+  const memo = (k, f) => cache[k] ||= f(), stat = t => { const tall = ['oven', 'spit', 'blender', 'pot', 'volcano'].includes(t); return ink.thumb(station(t), { size: 110, zoom: tall ? .58 : .74, y: tall ? .78 : .55, pitch: .6, yaw: .55 }); };
   const prop = f => { const k = new Kit(.008); f(k); const g = new T.Group(); g.add(k.mesh({ double: true })); return g; };
   const art = {
-    food: k => memo('f' + k, () => { const tall = ['milk', 'milk_raw', 'horchata', 'cider', 'batter_raw'].includes(k), mid = ['potato', 'lettuce_raw', 'egg_raw', 'chili', 'guac', 'salsa', 'cherry', 'lasagna', 'tira', 'yolk', 'pizza_raw', 'chips', 'chips_raw'].includes(k); return ink.thumb(food(k), { size: 46, zoom: tall ? 2 : mid ? 2.3 : ['pizza', 'pizza_cut', 'lasagna_raw', 'cornbread_raw', 'trout', 'trout_raw', 'chicken', 'chicken_raw'].includes(k) ? 2.05 : 2.5, y: tall ? .22 : mid ? .12 : .07, pitch: tall ? .5 : .75, yaw: .4, px: 2.5 }); }),
+    food: k => memo('f' + k, () => { const tall = ['milk', 'milk_raw', 'horchata', 'cider', 'batter_raw'].includes(k), mid = ['potato', 'lettuce_raw', 'egg_raw', 'chili', 'guac', 'salsa', 'cherry', 'lasagna', 'tira', 'yolk', 'pizza_raw', 'chips', 'chips_raw'].includes(k); return ink.thumb(food(k), { size: 46, zoom: tall ? 2 : mid ? 2.3 : ['pizza', 'pizza_cut', 'lasagna_raw', 'cornbread_raw', 'trout', 'trout_raw', 'chicken', 'chicken_raw', 'yaki', 'yaki_raw'].includes(k) ? 2.05 : 2.5, y: tall ? .22 : mid ? .12 : .07, pitch: tall ? .5 : .75, yaw: .4, px: 2.5 }); }),
     plate: parts => memo('p' + parts.join(), () => ink.thumb(plated(parts), { size: 92, zoom: 1.5, y: .13, pitch: .75, yaw: .3 })),
     dish: d => FOOD[DISHES[d].parts[0]].glass ? memo('dg' + d, () => ink.thumb(food(DISHES[d].parts[0]), { size: 92, zoom: 1.75, y: .24, pitch: .45 })) : art.plate(DISHES[d].parts),
     person: id => memo('c' + id, () => ink.thumb(person(id), { size: 110, zoom: id === 'colette' ? .74 : id === 'bev' ? .82 : .95, y: id === 'colette' ? 1.34 : id === 'bev' ? 1.25 : 1.12, pitch: .16, yaw: .35 })),
